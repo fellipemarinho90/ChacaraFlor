@@ -748,6 +748,103 @@ textarea:focus {
   font-weight: 700;
 }
 
+.finance-table .month-row.has-entries {
+  cursor: pointer;
+}
+
+.finance-table .month-row.has-entries:hover td {
+  background: rgba(47, 111, 94, 0.06);
+}
+
+.month-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--accent-dark);
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.month-toggle:hover {
+  border-color: var(--accent);
+  background: rgba(47, 111, 94, 0.1);
+}
+
+tr.finance-detail-row > td {
+  padding: 10px 14px 14px 44px;
+  background: rgba(47, 111, 94, 0.04);
+}
+
+.entry-detail-list {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+
+.entry-detail-list li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.entry-detail-list li:last-child {
+  border-bottom: none;
+}
+
+.entry-detail-list .entry-date {
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.entry-detail-list .entry-desc {
+  overflow-wrap: anywhere;
+}
+
+.entry-tag {
+  padding: 3px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.entry-tag.receita {
+  border-color: #2f7d3d;
+  color: #2f7d3d;
+}
+
+.entry-tag.despesa {
+  border-color: #b84a3a;
+  color: #b84a3a;
+}
+
+.entry-tag.manual {
+  background: rgba(47, 111, 94, 0.08);
+}
+
+.entry-empty {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 0;
+}
+
 .value-receita {
   color: #2f7d3d;
   font-weight: 800;
@@ -977,6 +1074,14 @@ textarea:focus {
   .payment-row,
   .transaction-form {
     grid-template-columns: 1fr;
+  }
+
+  .entry-detail-list li {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+
+  .entry-detail-list .entry-tag {
+    display: none;
   }
 
   .topbar,

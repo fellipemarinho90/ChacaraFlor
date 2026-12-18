@@ -33,6 +33,7 @@ const state = {
   isOnline: false,
   activeView: "year",
   financeiroYear: new Date().getFullYear(),
+  expandedMonth: null,
   transactions: [],
   settings: {
     employeeRate: 260,
@@ -162,8 +163,18 @@ function bindEvents() {
   elements.nextFinanceYear.addEventListener("click", () => changeFinanceYear(1));
   elements.currentFinanceYearButton.addEventListener("click", () => {
     state.financeiroYear = new Date().getFullYear();
+    state.expandedMonth = null;
     renderFinanceiro();
   });
+  elements.financeMonthTable.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-month], tr.month-row");
+    if (!target) return;
+    const monthKey = target.dataset.month || target.querySelector("[data-month]")?.dataset.month;
+    if (!monthKey) return;
+    state.expandedMonth = state.expandedMonth === monthKey ? null : monthKey;
+    renderFinanceiro();
+  });
+
   elements.transactionForm.addEventListener("submit", handleTransactionSubmit);
   elements.transactionsList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-tx-delete]");
@@ -729,6 +740,7 @@ function renderEmployeePayments() {
 
 function changeFinanceYear(offset) {
   state.financeiroYear += offset;
+  state.expandedMonth = null;
   renderFinanceiro();
 }
 
@@ -819,15 +831,32 @@ function renderFinanceiro() {
 
   elements.financeMonthTable.innerHTML = "";
   months.forEach((month, index) => {
+    const monthKey = `${year}-${String(index + 1).padStart(2, "0")}`;
     const monthResult = month.receita - month.despesa;
+    const hasEntries = month.receita > 0 || month.despesa > 0;
+    const expanded = state.expandedMonth === monthKey;
     const row = document.createElement("tr");
+    row.className = hasEntries ? "month-row has-entries" : "month-row";
     row.innerHTML = `
-      <td>${monthNames[index]}</td>
+      <td>
+        <button class="month-toggle" type="button" data-month="${monthKey}" aria-expanded="${expanded}" title="${hasEntries ? "Ver lancamentos do mes" : "Sem lancamentos neste mes"}">${expanded ? "-" : "+"}</button>
+        ${monthNames[index]}
+      </td>
       <td class="value-receita">${formatCurrency(month.receita)}</td>
       <td class="value-despesa">${formatCurrency(month.despesa)}</td>
       <td class="${monthResult < 0 ? "negative" : ""}">${formatCurrency(monthResult)}</td>
     `;
     elements.financeMonthTable.appendChild(row);
+
+    if (expanded) {
+      const monthEntries = entries
+        .filter((entry) => entry.date.startsWith(monthKey))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const detail = document.createElement("tr");
+      detail.className = "finance-detail-row";
+      detail.innerHTML = `<td colspan="4">${renderMonthEntries(monthEntries)}</td>`;
+      elements.financeMonthTable.appendChild(detail);
+    }
   });
 
   elements.financeMonthTotals.innerHTML = `
@@ -868,6 +897,31 @@ function renderFinanceiro() {
   });
 
   renderTransactionsList();
+}
+
+function renderMonthEntries(monthEntries) {
+  if (monthEntries.length === 0) {
+    return '<div class="entry-empty">Nenhum lancamento neste mes.</div>';
+  }
+
+  const items = monthEntries
+    .map((entry) => {
+      const isReceita = entry.type === "receita";
+      const tag = entry.source === "auto"
+        ? `<span class="entry-tag ${entry.type}">${isReceita ? "Receita" : "Despesa"}</span>`
+        : `<span class="entry-tag ${entry.type} manual">${isReceita ? "Receita" : "Despesa"}</span>`;
+      return `
+        <li>
+          <span class="entry-date">${formatShortDate(entry.date)}</span>
+          <span class="entry-desc">${escapeHtml(entry.description)}</span>
+          ${tag}
+          <span class="${isReceita ? "value-receita" : "value-despesa"}">${formatCurrency(entry.value)}</span>
+        </li>
+      `;
+    })
+    .join("");
+
+  return `<ul class="entry-detail-list">${items}</ul>`;
 }
 
 function renderTransactionsList() {
@@ -949,6 +1003,7 @@ async function deleteTransaction(id) {
 
 function clearTransactionForm() {
   elements.transactionForm.reset();
+  elements.transactionType.value = "despesa";
   elements.transactionDate.value = toDateKey(new Date());
 }
 

@@ -15,6 +15,7 @@ function getAuthToken() {
 
 const apiBase = "/api/reservations";
 const settingsApi = "/api/settings";
+const transactionsApi = "/api/transactions";
 
 const statusLabels = {
   orcamento: "Orcamento",
@@ -31,6 +32,8 @@ const state = {
   filter: "todos",
   isOnline: false,
   activeView: "year",
+  financeiroYear: new Date().getFullYear(),
+  transactions: [],
   settings: {
     employeeRate: 260,
   },
@@ -87,6 +90,23 @@ const elements = {
   clientSearch: document.querySelector("#clientSearch"),
   clientSearchButton: document.querySelector("#clientSearchButton"),
   searchResults: document.querySelector("#searchResults"),
+  previousFinanceYear: document.querySelector("#previousFinanceYear"),
+  nextFinanceYear: document.querySelector("#nextFinanceYear"),
+  currentFinanceYearButton: document.querySelector("#currentFinanceYearButton"),
+  financeiroTitle: document.querySelector("#financeiroTitle"),
+  financeYearLabel: document.querySelector("#financeYearLabel"),
+  financeTotalReceita: document.querySelector("#financeTotalReceita"),
+  financeTotalDespesa: document.querySelector("#financeTotalDespesa"),
+  financeResultado: document.querySelector("#financeResultado"),
+  transactionForm: document.querySelector("#transactionForm"),
+  transactionDate: document.querySelector("#transactionDate"),
+  transactionDescription: document.querySelector("#transactionDescription"),
+  transactionValue: document.querySelector("#transactionValue"),
+  transactionType: document.querySelector("#transactionType"),
+  financeMonthTable: document.querySelector("#financeMonthTable"),
+  financeMonthTotals: document.querySelector("#financeMonthTotals"),
+  financeYearTable: document.querySelector("#financeYearTable"),
+  transactionsList: document.querySelector("#transactionsList"),
 };
 
 init();
@@ -94,8 +114,10 @@ init();
 async function init() {
   bindEvents();
   initializeEmployeeMonth();
+  elements.transactionDate.value = toDateKey(new Date());
   await loadSettings();
   await loadReservations();
+  await loadTransactions();
   render();
 }
 
@@ -136,6 +158,17 @@ function bindEvents() {
 
   elements.clientSearchButton.addEventListener("click", handleClientSearch);
   elements.logoutButton.addEventListener("click", handleLogout);
+  elements.previousFinanceYear.addEventListener("click", () => changeFinanceYear(-1));
+  elements.nextFinanceYear.addEventListener("click", () => changeFinanceYear(1));
+  elements.currentFinanceYearButton.addEventListener("click", () => {
+    state.financeiroYear = new Date().getFullYear();
+    renderFinanceiro();
+  });
+  elements.transactionForm.addEventListener("submit", handleTransactionSubmit);
+  elements.transactionsList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tx-delete]");
+    if (button) deleteTransaction(button.dataset.txDelete);
+  });
 
   elements.clientSearch.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -167,6 +200,15 @@ async function loadReservations() {
   } catch (error) {
     setConnectionStatus(false);
     showToast("Nao foi possivel carregar as reservas do servidor.");
+  }
+}
+
+async function loadTransactions() {
+  try {
+    state.transactions = await requestJson(transactionsApi);
+  } catch (error) {
+    state.transactions = [];
+    showToast("Nao foi possivel carregar os lancamentos financeiros.");
   }
 }
 
@@ -448,6 +490,7 @@ function render() {
   renderSummary();
   renderYearDashboard();
   renderEmployeePayments();
+  renderFinanceiro();
 }
 
 function renderMonthTitle() {
@@ -684,8 +727,232 @@ function renderEmployeePayments() {
   });
 }
 
-async function saveSettings() {
-  const employeeRate = Number(elements.employeeRate.value || 0);
+function changeFinanceYear(offset) {
+  state.financeiroYear += offset;
+  renderFinanceiro();
+}
+
+function getFinancialEntries() {
+  const rate = Number(state.settings.employeeRate || 0);
+  const entries = [];
+
+  state.reservations.forEach((reservation) => {
+    if (reservation.status === "cancelado") return;
+
+    (reservation.payments || []).forEach((payment) => {
+      if (payment.status !== "pago" || !(Number(payment.value) > 0) || !payment.date) return;
+      entries.push({
+        date: payment.date,
+        description: `Pagamento - ${reservation.clientName}`,
+        type: "receita",
+        value: Number(payment.value),
+        source: "auto",
+      });
+    });
+
+    if (isConfirmedReservation(reservation) && rate > 0) {
+      entries.push({
+        date: getStartDate(reservation),
+        description: `Pagamento funcionario - ${reservation.clientName}`,
+        type: "despesa",
+        value: rate,
+        source: "auto",
+      });
+    }
+  });
+
+  state.transactions.forEach((transaction) => {
+    entries.push({
+      date: transaction.date,
+      description: transaction.description || "Lancamento manual",
+      type: transaction.type,
+      value: Number(transaction.value || 0),
+      source: "manual",
+    });
+  });
+
+  return entries.filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date));
+}
+
+function sumEntriesByMonth(entries, year) {
+  const months = Array.from({ length: 12 }, () => ({ receita: 0, despesa: 0 }));
+  entries.forEach((entry) => {
+    const [entryYear, month] = entry.date.split("-").map(Number);
+    if (entryYear !== year) return;
+    if (entry.type === "receita") months[month - 1].receita += entry.value;
+    else months[month - 1].despesa += entry.value;
+  });
+  return months;
+}
+
+function sumEntriesByYear(entries) {
+  const years = {};
+  entries.forEach((entry) => {
+    const entryYear = Number(entry.date.split("-")[0]);
+    if (!years[entryYear]) years[entryYear] = { receita: 0, despesa: 0 };
+    if (entry.type === "receita") years[entryYear].receita += entry.value;
+    else years[entryYear].despesa += entry.value;
+  });
+  return years;
+}
+
+function renderFinanceiro() {
+  const entries = getFinancialEntries();
+  const year = state.financeiroYear;
+  elements.financeiroTitle.textContent = `Financeiro ${year}`;
+  elements.financeYearLabel.textContent = year;
+
+  const months = sumEntriesByMonth(entries, year);
+  const totalReceita = months.reduce((sum, month) => sum + month.receita, 0);
+  const totalDespesa = months.reduce((sum, month) => sum + month.despesa, 0);
+  const resultado = totalReceita - totalDespesa;
+
+  elements.financeTotalReceita.textContent = formatCurrency(totalReceita);
+  elements.financeTotalDespesa.textContent = formatCurrency(totalDespesa);
+  elements.financeResultado.textContent = formatCurrency(resultado);
+  elements.financeResultado.classList.toggle("negative", resultado < 0);
+
+  const monthNames = [
+    "Janeiro", "Fevereiro", "Marco", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+  ];
+
+  elements.financeMonthTable.innerHTML = "";
+  months.forEach((month, index) => {
+    const monthResult = month.receita - month.despesa;
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${monthNames[index]}</td>
+      <td class="value-receita">${formatCurrency(month.receita)}</td>
+      <td class="value-despesa">${formatCurrency(month.despesa)}</td>
+      <td class="${monthResult < 0 ? "negative" : ""}">${formatCurrency(monthResult)}</td>
+    `;
+    elements.financeMonthTable.appendChild(row);
+  });
+
+  elements.financeMonthTotals.innerHTML = `
+    <tr>
+      <td>Total ${year}</td>
+      <td class="value-receita">${formatCurrency(totalReceita)}</td>
+      <td class="value-despesa">${formatCurrency(totalDespesa)}</td>
+      <td class="${resultado < 0 ? "negative" : ""}">${formatCurrency(resultado)}</td>
+    </tr>
+  `;
+
+  const years = sumEntriesByYear(entries);
+  const yearKeys = Object.keys(years).sort((a, b) => Number(b) - Number(a));
+  elements.financeYearTable.innerHTML = "";
+
+  if (yearKeys.length === 0) {
+    elements.financeYearTable.innerHTML = '<tr><td colspan="4" class="empty-cell">Nenhum lancamento registrado.</td></tr>';
+  }
+
+  yearKeys.forEach((yearKey) => {
+    const data = years[yearKey];
+    const yearResult = data.receita - data.despesa;
+    const row = document.createElement("tr");
+    row.className = "clickable-row";
+    if (Number(yearKey) === year) row.classList.add("selected");
+    row.title = "Clique para ver o detalhe deste ano";
+    row.innerHTML = `
+      <td>${yearKey}</td>
+      <td class="value-receita">${formatCurrency(data.receita)}</td>
+      <td class="value-despesa">${formatCurrency(data.despesa)}</td>
+      <td class="${yearResult < 0 ? "negative" : ""}">${formatCurrency(yearResult)}</td>
+    `;
+    row.addEventListener("click", () => {
+      state.financeiroYear = Number(yearKey);
+      renderFinanceiro();
+    });
+    elements.financeYearTable.appendChild(row);
+  });
+
+  renderTransactionsList();
+}
+
+function renderTransactionsList() {
+  const list = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date));
+  elements.transactionsList.innerHTML = "";
+
+  if (list.length === 0) {
+    elements.transactionsList.innerHTML = '<div class="empty-state">Nenhum lancamento manual cadastrado.</div>';
+    return;
+  }
+
+  list.forEach((transaction) => {
+    const row = document.createElement("article");
+    row.className = "event-row";
+    row.innerHTML = `
+      <div class="event-date">${formatDay(transaction.date)}<span>${formatWeekday(transaction.date)}</span></div>
+      <div class="event-info">
+        <strong>${escapeHtml(transaction.description || "Lancamento")}</strong>
+        <p>Lancamento manual</p>
+      </div>
+      <div class="event-meta">
+        <span class="tx-pill ${transaction.type}">${transaction.type === "receita" ? "Receita" : "Despesa"}</span>
+        <strong class="${transaction.type === "receita" ? "value-receita" : "value-despesa"}">${formatCurrency(transaction.value)}</strong>
+        <button class="icon-button" type="button" title="Excluir lancamento" data-tx-delete="${transaction.id}">X</button>
+      </div>
+    `;
+    elements.transactionsList.appendChild(row);
+  });
+}
+
+async function handleTransactionSubmit(event) {
+  event.preventDefault();
+
+  const payload = {
+    date: elements.transactionDate.value,
+    description: elements.transactionDescription.value.trim(),
+    value: Number(elements.transactionValue.value || 0),
+    type: elements.transactionType.value,
+  };
+
+  if (!payload.date) {
+    showToast("Informe a data do lancamento.");
+    return;
+  }
+  if (!(payload.value > 0)) {
+    showToast("Informe um valor maior que zero.");
+    return;
+  }
+
+  try {
+    const saved = await requestJson(transactionsApi, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    state.transactions.push(saved);
+    clearTransactionForm();
+    renderFinanceiro();
+    showToast("Lancamento salvo.");
+  } catch (error) {
+    showToast(error.message || "Nao foi possivel salvar o lancamento.");
+  }
+}
+
+async function deleteTransaction(id) {
+  if (!id) return;
+
+  const confirmed = window.confirm("Excluir este lancamento?");
+  if (!confirmed) return;
+
+  try {
+    await requestJson(`${transactionsApi}/${id}`, { method: "DELETE" });
+    state.transactions = state.transactions.filter((item) => item.id !== id);
+    renderFinanceiro();
+    showToast("Lancamento excluido.");
+  } catch (error) {
+    showToast(error.message || "Nao foi possivel excluir o lancamento.");
+  }
+}
+
+function clearTransactionForm() {
+  elements.transactionForm.reset();
+  elements.transactionDate.value = toDateKey(new Date());
+}
+
+async function saveSettings() {  const employeeRate = Number(elements.employeeRate.value || 0);
 
   try {
     state.settings = await requestJson(settingsApi, {

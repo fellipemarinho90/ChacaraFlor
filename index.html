@@ -26,6 +26,7 @@
           <button class="nav-button" data-view="month" type="button">Mes</button>
           <button class="nav-button active" data-view="year" type="button">Ano</button>
           <button class="nav-button" data-view="employee" type="button">Pagamentos</button>
+          <button class="nav-button" data-view="financeiro" type="button">Financeiro</button>
         </nav>
 
         <section class="panel summary-panel" aria-label="Resumo do mes">
@@ -279,6 +280,121 @@
               </div>
             </div>
             <div class="events-list" id="employeeEventsList"></div>
+          </section>
+        </section>
+
+        <section class="view-panel" id="financeiroView">
+          <header class="topbar">
+            <div>
+              <span class="eyebrow">Financeiro</span>
+              <h2 id="financeiroTitle">Ano</h2>
+            </div>
+            <div class="calendar-controls">
+              <button class="icon-button" id="previousFinanceYear" type="button" title="Ano anterior">&lt;</button>
+              <button class="today-button" id="currentFinanceYearButton" type="button">Ano atual</button>
+              <button class="icon-button" id="nextFinanceYear" type="button" title="Proximo ano">&gt;</button>
+            </div>
+          </header>
+
+          <section class="year-summary-grid">
+            <div class="metric-card">
+              <strong id="financeTotalReceita">R$ 0</strong>
+              <span>receitas do ano</span>
+            </div>
+            <div class="metric-card">
+              <strong id="financeTotalDespesa">R$ 0</strong>
+              <span>despesas do ano</span>
+            </div>
+            <div class="metric-card">
+              <strong id="financeResultado">R$ 0</strong>
+              <span>resultado do ano</span>
+            </div>
+          </section>
+
+          <section class="finance-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Novo lancamento</span>
+                <h3>Receita ou despesa</h3>
+              </div>
+            </div>
+            <form id="transactionForm" class="transaction-form">
+              <label>
+                Data
+                <input id="transactionDate" type="date" required>
+              </label>
+              <label>
+                Descricao
+                <input id="transactionDescription" type="text" placeholder="Ex.: conta de luz, material..." required>
+              </label>
+              <label>
+                Valor
+                <input id="transactionValue" type="number" min="0" step="0.01" placeholder="0,00" required>
+              </label>
+              <label>
+                Tipo
+                <select id="transactionType">
+                  <option value="receita">Receita</option>
+                  <option value="despesa">Despesa</option>
+                </select>
+              </label>
+              <button class="primary-button compact" type="submit">Salvar</button>
+            </form>
+          </section>
+
+          <section class="finance-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Resumo</span>
+                <h3>Mes a mes - <span id="financeYearLabel"></span></h3>
+              </div>
+            </div>
+            <div class="finance-table-wrap">
+              <table class="finance-table">
+                <thead>
+                  <tr>
+                    <th>Mes</th>
+                    <th>Receitas</th>
+                    <th>Despesas</th>
+                    <th>Resultado</th>
+                  </tr>
+                </thead>
+                <tbody id="financeMonthTable"></tbody>
+                <tfoot id="financeMonthTotals"></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <section class="finance-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Historico</span>
+                <h3>Ano a ano</h3>
+              </div>
+            </div>
+            <div class="finance-table-wrap">
+              <table class="finance-table">
+                <thead>
+                  <tr>
+                    <th>Ano</th>
+                    <th>Receitas</th>
+                    <th>Despesas</th>
+                    <th>Resultado</th>
+                  </tr>
+                </thead>
+                <tbody id="financeYearTable"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="finance-section">
+            <div class="section-header">
+              <div>
+                <span class="eyebrow">Lancamentos manuais</span>
+                <h3>Entradas e saidas cadastradas</h3>
+              </div>
+            </div>
+            <div class="events-list" id="transactionsList"></div>
           </section>
         </section>
       </main>

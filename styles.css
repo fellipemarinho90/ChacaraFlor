@@ -644,6 +644,145 @@ textarea:focus {
   margin-top: 14px;
 }
 
+.finance-section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+
+.transaction-form {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 130px 130px auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 14px;
+}
+
+.transaction-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.transaction-form label input,
+.transaction-form label select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.transaction-form label input:focus,
+.transaction-form label select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 111, 94, 0.14);
+}
+
+.finance-table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.finance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.finance-table th,
+.finance-table td {
+  padding: 9px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.finance-table th:first-child,
+.finance-table td:first-child {
+  text-align: left;
+}
+
+.finance-table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.finance-table tbody tr:last-child td,
+.finance-table tfoot td {
+  border-bottom: none;
+}
+
+.finance-table tfoot td {
+  font-weight: 900;
+  background: rgba(47, 111, 94, 0.08);
+}
+
+.finance-table .clickable-row {
+  cursor: pointer;
+}
+
+.finance-table .clickable-row:hover td {
+  background: rgba(47, 111, 94, 0.06);
+}
+
+.finance-table .clickable-row.selected td {
+  background: rgba(47, 111, 94, 0.12);
+  font-weight: 800;
+}
+
+.finance-table .empty-cell {
+  text-align: center;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.value-receita {
+  color: #2f7d3d;
+  font-weight: 800;
+}
+
+.value-despesa {
+  color: #b84a3a;
+  font-weight: 800;
+}
+
+.negative {
+  color: #b84a3a;
+  font-weight: 800;
+}
+
+.tx-pill {
+  padding: 6px 9px;
+  border: 1px solid;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tx-pill.receita {
+  border-color: #2f7d3d;
+  color: #2f7d3d;
+}
+
+.tx-pill.despesa {
+  border-color: #b84a3a;
+  color: #b84a3a;
+}
+
 .primary-button.compact {
   flex: 0 0 auto;
   min-width: 132px;
@@ -835,7 +974,8 @@ textarea:focus {
   .year-calendar,
   .employee-config,
   .date-row,
-  .payment-row {
+  .payment-row,
+  .transaction-form {
     grid-template-columns: 1fr;
   }
 

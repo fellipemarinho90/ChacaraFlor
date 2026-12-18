@@ -33,12 +33,32 @@ insert into settings (id, "employeeRate")
 values (1, 260)
 on conflict (id) do nothing;
 
--- 4. Indices para performance
+-- 4. Tabela de lancamentos financeiros (receitas e despesas manuais)
+create table if not exists transactions (
+  id uuid primary key default gen_random_uuid(),
+  date date not null,
+  description text not null default '',
+  type text not null check (type in ('receita', 'despesa')),
+  value numeric(10,2) not null default 0,
+  "createdAt" timestamptz default now()
+);
+
+-- 5. Indices para performance
 create index if not exists idx_reservations_event_date on reservations ("eventDate");
 create index if not exists idx_reservations_status on reservations (status);
 create index if not exists idx_reservations_client_name on reservations ("clientName");
+create index if not exists idx_transactions_date on transactions (date);
 
--- 5. Trigger para atualizar updatedAt automaticamente
+-- Politica de acesso via anon key (mesmo padrao de reservations e settings)
+alter table transactions enable row level security;
+
+create policy "Permitir todas operacoes via anon"
+  on transactions
+  for all
+  using (true)
+  with check (true);
+
+-- 6. Trigger para atualizar updatedAt automaticamente
 create or replace function update_updated_at()
 returns trigger as $$
 begin

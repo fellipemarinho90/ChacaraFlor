@@ -100,6 +100,10 @@ async function main() {
           await handleSettingsApi(request, response);
           return;
         }
+        if (request.url.startsWith("/api/transactions")) {
+          await handleTransactionsApi(request, response);
+          return;
+        }
         sendJson(response, 404, { message: "Rota nao encontrada." });
         return;
       }
@@ -251,6 +255,53 @@ async function handleReservationsApi(request, response) {
   }
 
   sendJson(response, 405, { message: "Metodo nao permitido." });
+}
+
+async function handleTransactionsApi(request, response) {
+  var url = new URL(request.url, "http://" + request.headers.host);
+  var parts = url.pathname.split("/").filter(Boolean);
+  var id = parts[2] || null;
+
+  if (request.method === "GET" && !id) {
+    var { data, error } = await supabase.from("transactions").select("*").order("date", { ascending: false });
+    if (error) return sendJson(response, 500, { message: "Erro ao buscar lancamentos." });
+    sendJson(response, 200, data || []);
+    return;
+  }
+
+  if (request.method === "POST" && !id) {
+    var input = sanitizeTransaction(await readRequestBody(request));
+    input.id = crypto.randomUUID();
+    input.createdAt = new Date().toISOString();
+    var { data, error } = await supabase.from("transactions").insert(input).select().single();
+    if (error) return sendJson(response, 500, { message: "Erro ao salvar lancamento: " + error.message });
+    sendJson(response, 201, data);
+    return;
+  }
+
+  if (request.method === "DELETE" && id) {
+    var { error } = await supabase.from("transactions").delete().eq("id", id);
+    if (error) return sendJson(response, 500, { message: "Erro ao excluir lancamento." });
+    sendJson(response, 200, { ok: true });
+    return;
+  }
+
+  sendJson(response, 405, { message: "Metodo nao permitido." });
+}
+
+function sanitizeTransaction(input) {
+  var transaction = {
+    date: String(input.date || "").trim(),
+    description: String(input.description || "").trim(),
+    type: String(input.type || "").trim(),
+    value: Number(input.value || 0),
+  };
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(transaction.date)) throwApiError("Informe uma data valida.");
+  if (!["receita", "despesa"].includes(transaction.type)) throwApiError("Tipo de lancamento invalido.");
+  if (!(transaction.value > 0)) throwApiError("Informe um valor maior que zero.");
+
+  return transaction;
 }
 
 async function handleAvailabilityApi(request, response) {

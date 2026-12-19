@@ -35,3 +35,6 @@ Faca copia desse arquivo periodicamente. Ele e o banco de dados simples desta ve
 ## Opcional para quem tem Node.js
 
 Tambem existe um servidor em `server.js`, mas o caminho recomendado no Windows e usar `iniciar-sistema.bat`, que roda com PowerShell e nao depende de instalar Node.js.
+
+
+Deploy automatico: cada push em 'main' publica em https://flor-do-cerrado-app.vercel.app (integracao GitHub <-> Vercel).

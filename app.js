@@ -754,8 +754,8 @@ function getFinancialEntries() {
     (reservation.payments || []).forEach((payment) => {
       if (payment.status !== "pago" || !(Number(payment.value) > 0) || !payment.date) return;
       entries.push({
-        date: payment.date,
-        description: `Pagamento - ${reservation.clientName}`,
+        date: getStartDate(reservation),
+        description: `Pagamento (${formatShortDate(payment.date)}) - ${reservation.clientName}`,
         type: "receita",
         value: Number(payment.value),
         source: "auto",
